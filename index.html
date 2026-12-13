@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Resume Builder</title>
+<style>
+:root{color-scheme:light dark;--bg:#e8ecef;--panel:#fff;--ink:#16232e;--line:#c3ccd4;--accent:#0f6e6a}
+@media(prefers-color-scheme:dark){:root{--bg:#121a21;--panel:#1c2731;--ink:#e6edf2;--line:#3a4956;--accent:#46b5ae}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;font-size:20px;font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;padding:0 16px 24px;align-items:start}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);padding:16px;border-radius:8px}
+label{display:block;margin-bottom:10px;font-weight:600;font-size:13px}
+input,textarea,select{width:100%;margin-top:4px;padding:8px;font:inherit;font-weight:400;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:5px}
+button{width:100%;padding:11px;border:0;border-radius:5px;background:var(--accent);color:#fff;font:700 15px system-ui;cursor:pointer;margin-top:6px}
+button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+#page{background:#fff;color:#1b1b1b;width:100%;max-width:210mm;min-height:297mm;margin:auto;font:10.5pt/1.5 Georgia,serif;overflow-wrap:anywhere}
+#page h1{margin:0;font-size:22pt;line-height:1.2}
+#page h2{font-size:12pt;margin:16px 0 6px;border-bottom:1.5px solid currentColor}
+#page p{margin:0;white-space:pre-line}
+#page img{width:35mm;height:45mm;object-fit:cover;border:1px solid #999;flex:none}
+.simple{padding:16mm}
+.top{display:flex;justify-content:space-between;gap:16px}
+.pro{display:grid;grid-template-columns:34% minmax(0,1fr);font-family:Calibri,Arial,sans-serif!important}
+.pro aside{background:#173a4e;color:#fff;padding:12mm 6mm}
+.pro aside img{display:block;margin:0 auto 12px}
+.pro section{padding:12mm 8mm}
+.pro section h1,.pro section h2{color:#173a4e}
+@media(max-width:500px){.simple{padding:6mm}.pro aside{padding:5mm 3mm}.pro section{padding:5mm 4mm}#page img{width:24mm;height:31mm}}
+@page{size:A4;margin:0}
+@media print{
+ body{background:#fff}header,form{display:none}main{display:block;padding:0}
+ #page{width:210mm;max-width:none;min-height:296mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .simple{padding:16mm}.pro aside{padding:12mm 6mm}.pro section{padding:12mm 8mm}#page img{width:35mm;height:45mm}
+}
+</style>
+</head>
+<body>
+<header>Free Resume Builder</header>
+<main>
+<form id="f" onsubmit="return false">
+ <label>Template<select name="template"><option value="simple">Simple</option><option value="pro">Professional</option></select></label>
+ <label>Passport size photo<input type="file" id="photo" accept="image/*"></label>
+ <label>Full name<input name="name" placeholder="Your name"></label>
+ <label>Job title<input name="title" placeholder="e.g. Sales Executive"></label>
+ <label>Phone<input name="phone" type="tel"></label>
+ <label>Email<input name="email" type="email"></label>
+ <label>Address<input name="address"></label>
+ <label>Career objective<textarea name="objective" rows="3"></textarea></label>
+ <label>Education (one per line)<textarea name="education" rows="3" placeholder="B.Sc Computer Science, ABC College, 2025, 78%"></textarea></label>
+ <label>Work experience<textarea name="experience" rows="4"></textarea></label>
+ <label>Projects<textarea name="projects" rows="3"></textarea></label>
+ <label>Skills (one per line)<textarea name="skills" rows="3"></textarea></label>
+ <label>Languages<input name="languages"></label>
+ <label>Declaration<textarea name="declaration" rows="2">I declare that the above information is true to the best of my knowledge.</textarea></label>
+ <button type="button" onclick="window.print()">Download PDF</button>
+ <button type="button" class="alt" id="nophoto">Remove photo</button>
+ <button type="button" class="alt" id="clear">Clear all</button>
+</form>
+<div id="page"></div>
+</main>
+<script>
+const f=document.getElementById('f'),page=document.getElementById('page'),KEY='resume-data';
+const fields=[...f.querySelectorAll('[name]')];
+let photo='';
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function render(){
+ const d={};fields.forEach(e=>d[e.name]=esc(e.value.trim()));
+ const sec=(t,v)=>v?`<h2>${t}</h2><p>${v}</p>`:'';
+ const img=photo?`<img src="${photo}" alt="Photo">`:'';
+ const head=`<h1>${d.name||'Your Name'}</h1><p>${d.title}</p>`;
+ const contact=[d.phone,d.email,d.address].filter(Boolean).join('\n');
+ const main=sec('Career Objective',d.objective)+sec('Work Experience',d.experience)+sec('Education',d.education)+sec('Projects',d.projects);
+ if(d.template==='pro'){
+  page.className='pro';
+  page.innerHTML=`<aside>${img}${sec('Contact',contact)}${sec('Skills',d.skills)}${sec('Languages',d.languages)}</aside><section>${head}${main}${sec('Declaration',d.declaration)}</section>`;
+ }else{
+  page.className='simple';
+  page.innerHTML=`<div class="top"><div>${head}<p>${contact}</p></div>${img}</div>${main}${sec('Skills',d.skills)}${sec('Languages',d.languages)}${sec('Declaration',d.declaration)}`;
+ }
+ try{const s={photo};fields.forEach(e=>s[e.name]=e.value);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+}
+document.getElementById('photo').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ const url=URL.createObjectURL(file),i=new Image();
+ i.onload=()=>{
+  const c=document.createElement('canvas');c.width=413;c.height=531;
+  const k=Math.max(c.width/i.width,c.height/i.height),w=i.width*k,h=i.height*k;
+  c.getContext('2d').drawImage(i,(c.width-w)/2,(c.height-h)/2,w,h);
+  photo=c.toDataURL('image/jpeg',.9);URL.revokeObjectURL(url);render();
+ };
+ i.onerror=()=>alert('Could not open this image. Please choose a JPG or PNG.');
+ i.src=url;
+};
+document.getElementById('nophoto').onclick=()=>{photo='';document.getElementById('photo').value='';render()};
+document.getElementById('clear').onclick=()=>{if(confirm('Clear all details?')){f.reset();photo='';render()}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){photo=s.photo||'';fields.forEach(e=>{if(e.name in s)e.value=s[e.name]})}}catch(e){}
+f.addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
